@@ -11,6 +11,11 @@ Phase 1 code (`../backend`, `../gateway`, `../ecu_simulator`) is unchanged.
 review meetings and the contribution statement are still to be done (see
 [docs/governance.md](docs/governance.md)).
 
+## Run the product
+
+To use the system instead of only testing it (web console, simulated vehicles and attack lab), see
+[product/README.md](product/README.md): `python -m product.demo`.
+
 ## Run it from a clean checkout
 
 You need Python 3.10 or newer. Run these from the repository root:
@@ -81,6 +86,7 @@ oem_backend/   S2 prototype: domain service, authorization matrix, hash-chained 
 security/      S3 prototype: key roles, root-signed trusted key set, signing service
 tests/         all tests; fleet.py connects backend, signing service and vehicle
 tools/         check_trace, build_docs, scan_secrets, bench_verify
+product/       runnable product: backend server, operator console, simulated fleet (see product/README.md)
 evidence/      created by run_all.py (not committed)
 ```
 

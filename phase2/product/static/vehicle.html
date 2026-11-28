@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SecureOTA-V Vehicle</title>
+<link rel="stylesheet" href="/static/app.css">
+</head>
+<body>
+<header class="topbar">
+  <div class="brand"><div class="brand-mark">VIN</div><div><span id="vin">Vehicle</span><small>Simulated vehicle · gateway and ECUs</small></div></div>
+  <span class="spacer"></span>
+  <span class="chip"><span class="dot" id="backend-dot"></span><span id="backend-text">Backend</span></span>
+  <span class="chip" id="trust"></span>
+  <label class="switch"><input type="checkbox" id="auto"> Auto-install</label>
+</header>
+
+<div class="vgrid">
+  <div class="stack">
+    <div class="grid two">
+      <div class="panel">
+        <div class="panel-head"><h2>Vehicle state</h2></div>
+        <div class="stack">
+          <div><label for="speed">Speed: <span id="speed-v"></span> km/h</label><input type="range" id="speed" min="0" max="160" step="5"></div>
+          <div class="row">
+            <div><label>Gear</label><div class="gears" id="gears"><button data-g="P">P</button><button data-g="R">R</button><button data-g="N">N</button><button data-g="D">D</button></div></div>
+            <div class="field"><label for="ign">Ignition</label><select id="ign"><option>ON</option><option>ACC</option><option>OFF</option></select></div>
+          </div>
+          <div><label for="batt">Battery: <span id="batt-v"></span> V</label><input type="range" id="batt" min="10" max="14.5" step="0.1"></div>
+          <div id="safety" class="safety"></div>
+        </div>
+      </div>
+      <div class="panel">
+        <div class="panel-head"><h2>Software update</h2><span class="spacer"></span>
+          <button class="btn" id="btn-check">Check for updates</button></div>
+        <div id="offers"></div>
+        <div class="row" id="install-row">
+          <button class="btn primary" id="btn-install">Download and verify</button>
+          <span class="muted">Checks signature, key, expiry, target, replay, rollback, length and SHA-256 before writing the inactive slot.</span>
+        </div>
+      </div>
+    </div>
+    <div class="ecus" id="ecus"></div>
+    <div class="panel">
+      <div class="panel-head"><h2>Gateway and ECU event log</h2><span class="muted">newest first</span></div>
+      <div class="log" id="log"></div>
+    </div>
+  </div>
+
+  <aside class="stack">
+    <div class="panel">
+      <div class="panel-head"><h2>Attack lab</h2></div>
+      <p class="muted">Each attack runs against this vehicle's real gateway. The result shows the reason it was blocked and whether the ECU changed.</p>
+      <div id="verdict"></div>
+      <div id="attacks"></div>
+    </div>
+  </aside>
+</div>
+
+<div class="toasts" id="toasts"></div>
+<script src="/static/common.js"></script>
+<script src="/static/vehicle.js"></script>
+</body>
+</html>
