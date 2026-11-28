@@ -54,14 +54,14 @@ def main(argv=None) -> int:
             raise SystemExit(f"Set {config.PASSPHRASE_ENV}.")
         os.environ[config.PASSPHRASE_ENV] = getpass.getpass(
             "Key passphrase (encrypts all private keys; use the same one every time): ")
+    busy = [p for p in [8000] + [config.vehicle_port(v) for v in config.FLEET] if port_in_use(p)]
+    if busy:
+        raise SystemExit(f"Port(s) {busy} already in use. Stop the program using them (an old server?) and try again.")
+
     home = config.home()
     if args.reset or not (home / "backend" / "state.json").exists():
         print("Provisioning factory state ...")
         provision(reset=args.reset)
-
-    busy = [p for p in [8000] + [config.vehicle_port(v) for v in config.FLEET] if port_in_use(p)]
-    if busy:
-        raise SystemExit(f"Port(s) {busy} already in use. Is SecureOTA-V already running?")
 
     def stop(_sig, _frame):
         raise KeyboardInterrupt
