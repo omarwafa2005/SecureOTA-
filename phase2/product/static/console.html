@@ -1,0 +1,138 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SecureOTA-V Console</title>
+<link rel="stylesheet" href="/static/app.css">
+</head>
+<body>
+
+<section id="login" class="login-wrap hidden">
+  <form id="login-form" class="panel login" autocomplete="on">
+    <div class="brand"><div class="brand-mark">OTA</div><div>SecureOTA-V<small>OEM update console</small></div></div>
+    <div class="field"><label for="u">User name</label><input id="u" name="username" autocomplete="username" required></div>
+    <div class="field"><label for="p">Password</label><input id="p" name="password" type="password" autocomplete="current-password" required></div>
+    <button class="btn primary" type="submit">Sign in</button>
+    <div class="error" id="login-error"></div>
+    <p class="muted">Accounts are created by provisioning and listed in <span class="mono">~/.secureota/credentials.txt</span>. Each account has one role.</p>
+  </form>
+</section>
+
+<section id="app" class="hidden">
+  <header class="topbar">
+    <div class="brand"><div class="brand-mark">OTA</div><div>SecureOTA-V<small>OEM update console</small></div></div>
+    <span class="spacer"></span>
+    <span class="chip"><span class="dot ok" id="live-dot"></span><span id="live-text">Live</span></span>
+    <span class="chip" id="who"></span>
+    <button class="btn small" id="logout">Sign out</button>
+  </header>
+  <div class="shell">
+    <nav class="nav" id="nav">
+      <button data-page="overview" class="active">Fleet overview <span class="count" id="n-vehicles"></span></button>
+      <button data-page="firmware">Firmware <span class="count" id="n-artifacts"></span></button>
+      <button data-page="releases">Releases <span class="count" id="n-releases"></span></button>
+      <button data-page="campaigns">Campaigns <span class="count" id="n-campaigns"></span></button>
+      <button data-page="audit">Audit trail</button>
+    </nav>
+    <main class="main">
+
+      <section data-view="overview">
+        <div class="page-head"><div><h1>Fleet overview</h1><p>Installed versions come from each vehicle's signed version manifest.</p></div></div>
+        <div class="grid kpi" id="kpis"></div>
+        <div class="panel">
+          <div class="panel-head"><h2>Vehicles</h2></div>
+          <div class="table-wrap"><table>
+            <thead><tr><th>Vehicle</th><th>ECUs (hardware, active version, state)</th><th>Last manifest</th><th>Simulator</th></tr></thead>
+            <tbody id="fleet-body"></tbody>
+          </table></div>
+        </div>
+      </section>
+
+      <section data-view="firmware" class="hidden">
+        <div class="page-head"><div><h1>Firmware artifacts</h1><p>Uploaded images are identified by their SHA-256 digest. Uploading does not make them installable.</p></div></div>
+        <div class="panel">
+          <div class="panel-head"><h2>Upload firmware</h2><span class="role-note" data-needs="release_creator"></span></div>
+          <form id="upload-form" class="form-row">
+            <div class="field"><label for="up-target">Target ECU and hardware</label><select id="up-target" required></select></div>
+            <div class="field"><label for="up-file">Image file</label><input id="up-file" type="file" required></div>
+            <button class="btn primary" data-role="release_creator">Upload</button>
+          </form>
+        </div>
+        <div class="panel">
+          <div class="table-wrap"><table>
+            <thead><tr><th>Artifact</th><th>ECU</th><th>Hardware</th><th>Size</th><th>SHA-256</th><th>Uploaded by</th></tr></thead>
+            <tbody id="artifacts-body"></tbody>
+          </table></div>
+        </div>
+      </section>
+
+      <section data-view="releases" class="hidden">
+        <div class="page-head"><div><h1>Releases</h1><p>A release binds an artifact to a version. It must be approved by a different person before it can be signed and offered (separation of duties).</p></div></div>
+        <div class="panel">
+          <div class="panel-head"><h2>Create release</h2><span class="role-note" data-needs="release_creator"></span></div>
+          <form id="release-form" class="form-row">
+            <div class="field"><label for="rel-art">Artifact</label><select id="rel-art" required></select></div>
+            <div class="field"><label for="rel-ver">Version</label><input id="rel-ver" type="number" min="1" value="2" required></div>
+            <button class="btn primary" data-role="release_creator">Create draft</button>
+          </form>
+        </div>
+        <div class="panel">
+          <div class="table-wrap"><table>
+            <thead><tr><th>Release</th><th>ECU / hardware</th><th>Version</th><th>Digest</th><th>State</th><th>Created by</th><th>Approved by</th><th></th></tr></thead>
+            <tbody id="releases-body"></tbody>
+          </table></div>
+        </div>
+      </section>
+
+      <section data-view="campaigns" class="hidden">
+        <div class="page-head"><div><h1>Campaigns</h1><p>A campaign offers approved releases to chosen vehicles. Each offer is signed per vehicle with the release key.</p></div></div>
+        <div class="panel">
+          <div class="panel-head"><h2>New campaign</h2><span class="role-note" data-needs="campaign_operator"></span></div>
+          <form id="campaign-form" class="stack">
+            <div><label>Approved releases</label><div class="checks" id="cmp-releases"></div></div>
+            <div><label>Target vehicles</label><div class="checks" id="cmp-targets"></div></div>
+            <div class="form-row">
+              <div class="field"><label for="cmp-exp">Offer expires after</label>
+                <select id="cmp-exp"><option value="3600">1 hour</option><option value="86400" selected>1 day</option><option value="604800">7 days</option></select></div>
+              <div class="field"><label>Safety</label><span class="badge ok">Safe state required (cannot be disabled)</span></div>
+              <label class="switch"><input type="checkbox" id="cmp-start" checked> Start immediately</label>
+              <button class="btn primary" data-role="campaign_operator">Create campaign</button>
+            </div>
+          </form>
+        </div>
+        <div id="campaign-list"></div>
+      </section>
+
+      <section data-view="audit" class="hidden">
+        <div class="page-head"><div><h1>Audit trail</h1><p>Append-only and hash-chained: every event stores the hash of the one before it, so any edit or deletion is detected.</p></div></div>
+        <div id="audit-denied" class="panel hidden"><p class="muted">The audit trail is visible to the <b>auditor</b> role only. Sign in as the security auditor to view it.</p></div>
+        <div id="audit-box" class="hidden">
+          <div class="panel" id="chain-status"></div>
+          <div class="panel">
+            <div class="form-row">
+              <div class="field"><label for="f-actor">Actor</label><select id="f-actor"><option value="">All</option></select></div>
+              <div class="field"><label for="f-action">Action</label><select id="f-action"><option value="">All</option></select></div>
+              <div class="field"><label for="f-outcome">Outcome</label><select id="f-outcome"><option value="">All</option><option>SUCCESS</option><option>DENIED</option><option>FAILED</option></select></div>
+              <label class="switch"><input type="checkbox" id="f-routine" checked> Hide routine vehicle polling</label>
+              <span class="spacer"></span><span class="muted" id="audit-count"></span>
+            </div>
+          </div>
+          <div class="panel">
+            <div class="table-wrap"><table>
+              <thead><tr><th>#</th><th>Time</th><th>Actor</th><th>Action</th><th>Object</th><th>Outcome</th><th>Code</th><th>Hash</th></tr></thead>
+              <tbody id="audit-body"></tbody>
+            </table></div>
+          </div>
+        </div>
+      </section>
+
+    </main>
+  </div>
+</section>
+
+<div class="toasts" id="toasts"></div>
+<script src="/static/common.js"></script>
+<script src="/static/console.js"></script>
+</body>
+</html>
